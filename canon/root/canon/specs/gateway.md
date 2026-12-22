@@ -103,3 +103,28 @@ not change the class.
   append-only: no UPDATE/DELETE path exists in `gw_store.py`.
   A legacy `gateway_counters.json` is migrated once on first use
   and renamed `.migrated` so it cannot be replayed.
+
+## 6. Pre-send secret scan — the initiator's canon duty
+
+- Before ANY gateway call the initiator scans the exact outgoing
+  payload in its own session with a clean-context subagent whose
+  sole task is secret detection. The scan crosses no trust
+  boundary: the instance's inference plane already sees all
+  instance content by definition, so scanning in-session adds zero
+  exposure — while catching what deterministic pattern matching
+  never will (semantic secrets: internal topology named in context,
+  customer data embedded in specs, credentials of unusual shape).
+- The scan happens BEFORE the payload leaves toward the gateway —
+  the earliest possible boundary. A positive verdict means the
+  package is rewritten or the call abandoned, never "sent anyway".
+- The scan is a duty of the calling instance, not of the gateway:
+  the gateway's own deterministic sanitization stays as the
+  mechanical backstop, but semantic judgment belongs to a mind
+  that holds the context — and that mind must be a FRESH one
+  (clean context window), because the initiating instance is
+  invested in its own package and reads past its own leaks.
+- Client tooling of the gateway SHOULD make the ritual
+  unskippable-by-forgetting: refusing to run without an explicit
+  scan attestation. The attestation is not proof — it makes
+  skipping impossible without conscious false attestation, a
+  different and graver class of violation.
