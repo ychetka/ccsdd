@@ -601,7 +601,7 @@ else
     RBR="$EBR"
     if ! ${NET_TO:+$NET_TO 300} git push "$REMOTE" --force-with-lease="refs/heads/$RBR:$ESHA" "HEAD:refs/heads/$RBR" >/dev/null 2>&1; then
       RBR="release/$TAG-r$(git rev-parse --short HEAD 2>/dev/null || date +%s)"
-      ${NET_TO:+$NET_TO 300} git push "$REMOTE" "HEAD:$RBR" >/dev/null 2>&1 || \
+      ${NET_TO:+$NET_TO 300} git push "$REMOTE" "HEAD:refs/heads/$RBR" >/dev/null 2>&1 || \
         json_error permission_denied "release commit push rejected on $BASE and release branch - apply the release commit manually"
     else
       printf '{"status":"release_pr_opened","tag":"%s","sha":"%s","pr":"%s","message":"stale release PR updated to the regenerated release - merging it lands the release"}\n' \
@@ -609,11 +609,11 @@ else
       exit 0
     fi
   fi
-  if ! ${NET_TO:+$NET_TO 300} git push "$REMOTE" "HEAD:$RBR" >/dev/null 2>&1; then
+  if ! ${NET_TO:+$NET_TO 300} git push "$REMOTE" "HEAD:refs/heads/$RBR" >/dev/null 2>&1; then
     # A stale release branch from an earlier attempt blocks the push -
     # retry on a unique name rather than dying.
     RBR="release/$TAG-r$(git rev-parse --short HEAD 2>/dev/null || date +%s)"
-    ${NET_TO:+$NET_TO 300} git push "$REMOTE" "HEAD:$RBR" >/dev/null 2>&1 || \
+    ${NET_TO:+$NET_TO 300} git push "$REMOTE" "HEAD:refs/heads/$RBR" >/dev/null 2>&1 || \
       json_error permission_denied "release commit push rejected on $BASE and release branch - apply the release commit manually"
   fi
   PR_URL=$(${NET_TO:+$NET_TO 120} "$GH" pr create --base "$BASE" --head "$RBR" \
