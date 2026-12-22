@@ -45,6 +45,11 @@ lang = "en"
 # repos where profiles are localized, so that path is exempt even
 # without project.json.
 cyr_paths = {"canon/agents/"}
+# vendored immutable upstream drops carry upstream-localized content
+# by nature (partner harnesses, canon snapshots) — the language
+# invariant binds first-party work, not vendored snapshots. Path
+# boundaries are exact; secret/attribution classes still scan them.
+cyr_paths |= {"canon-release/", "partner-plane/"}
 pj = os.environ.get("HYGIENE_PJ", "")
 if pj and os.path.exists(pj):
     try:
