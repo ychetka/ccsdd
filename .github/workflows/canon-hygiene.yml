@@ -1,0 +1,57 @@
+# canon hygiene — the source-side half of the canon-sync machinery
+# (contour-side half: check-canon-drift.sh in ccsdd-contour). The
+# contour's vendored snapshot is taken from this repo's green state,
+# so a broken canon must never reach main here. Checks are deliberately
+# mechanical — the canon is doctrine, but its artifacts are files.
+name: canon-hygiene
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shell syntax — every canon bin script parses
+        run: |
+          fail=0
+          for f in canon/root/canon/bin/*.sh; do
+            bash -n "$f" || { echo "SYNTAX FAIL: $f"; fail=1; }
+          done
+          exit $fail
+
+      - name: python syntax — every canon python compiles
+        run: |
+          fail=0
+          for f in canon/root/canon/bin/*.py tools/*.py; do
+            [ -e "$f" ] || continue
+            python3 -m py_compile "$f" || { echo "COMPILE FAIL: $f"; fail=1; }
+          done
+          exit $fail
+
+      - name: language invariant — canon specs and bin carry no cyrillic
+        run: |
+          # repo_language is en by canon RULES; doctrine prose in the
+          # canon's own artifacts is english-only. Cyrillic in these
+          # files is a defect, not a style choice.
+          if grep -rlP '[\x{0400}-\x{04FF}]' canon/root/canon/specs/ canon/root/canon/bin/ 2>/dev/null; then
+            echo "cyrillic found in en-language canon artifacts (see above)"
+            exit 1
+          fi
+
+      - name: MANIFEST internal consistency — manifest entries are sha256-shaped
+        run: |
+          python3 - <<'PY'
+          import json, re, sys
+          mf = json.load(open("canon/MANIFEST.json"))
+          sha = mf.get("sha256", {})
+          if not sha:
+              sys.exit("MANIFEST.json: empty sha256 table")
+          bad = [k for k, v in sha.items()
+                 if not re.fullmatch(r"[0-9a-f]{64}", str(v))]
+          if bad:
+              sys.exit(f"MANIFEST.json: malformed hashes for {bad[:5]}")
+          print(f"MANIFEST.json: {len(sha)} entries well-formed")
+          PY
